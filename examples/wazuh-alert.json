@@ -1,0 +1,9 @@
+{
+  "@timestamp": "2026-12-20T12:30:00.000Z",
+  "agent": {"id": "001", "name": "windows-lab", "ip": "192.0.2.10"},
+  "manager": {"name": "wazuh.manager"},
+  "rule": {"id": "100101", "level": 10, "description": "Aegis-SOC simulated suspicious PowerShell activity", "groups": ["windows", "sysmon", "process_creation", "aegis_soc_lab"]},
+  "data": {"win": {"system": {"eventID": "1"}, "eventdata": {"image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "commandLine": "powershell.exe -NoProfile -EncodedCommand <REDACTED-DEMO-VALUE>"}}},
+  "decoder": {"name": "windows_eventchannel"},
+  "location": "EventChannel"
+}

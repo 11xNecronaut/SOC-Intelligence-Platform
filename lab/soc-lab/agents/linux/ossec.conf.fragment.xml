@@ -1,0 +1,16 @@
+<!-- Merge the required blocks into the existing Wazuh agent ossec.conf. -->
+<ossec_config>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/auth.log</location>
+  </localfile>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/syslog</location>
+  </localfile>
+  <syscheck>
+    <disabled>no</disabled>
+    <frequency>43200</frequency>
+    <directories check_all="yes" realtime="yes">/etc</directories>
+  </syscheck>
+</ossec_config>

@@ -1,0 +1,21 @@
+title: Aegis-SOC Lab - SSH Authentication Failure
+id: 2ea6b78a-90c4-4b6e-bd2e-e76d75c4c269
+status: experimental
+description: Identifies sshd authentication failure messages in Linux authentication logs.
+references:
+  - https://attack.mitre.org/techniques/T1110/
+author: Aegis-SOC Lab
+date: 2026/12/20
+logsource:
+  product: linux
+  service: sshd
+detection:
+  selection:
+    message|contains: 'Failed password'
+  condition: selection
+falsepositives:
+  - Users mistyping credentials
+level: medium
+tags:
+  - attack.credential_access
+  - attack.t1110

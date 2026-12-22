@@ -1,0 +1,15 @@
+# Requires Docker Compose v2.24.4+ for !reset/!override merge tags.
+# Wazuh agents can reach the manager on the lab network. Dashboard/API are loopback-only.
+# The Indexer stays off the host; Aegis-SOC's poller joins wazuh_default instead.
+services:
+  wazuh.manager:
+    ports: !override
+      - "1514:1514"
+      - "1515:1515"
+      - "514:514/udp"
+      - "127.0.0.1:55000:55000"
+  wazuh.indexer:
+    ports: !reset []
+  wazuh.dashboard:
+    ports: !override
+      - "127.0.0.1:443:5601"

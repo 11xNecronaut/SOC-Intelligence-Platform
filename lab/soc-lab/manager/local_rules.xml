@@ -1,0 +1,25 @@
+<group name="local,aegis_soc_lab,">
+  <rule id="100100" level="7">
+    <field name="win.system.providerName">AegisSOC-Lab</field>
+    <field name="win.system.eventID">^9001$</field>
+    <description>Aegis-SOC lab: synthetic endpoint event received.</description>
+    <group>windows,lab_simulation,</group>
+  </rule>
+
+  <rule id="100101" level="10">
+    <field name="win.system.eventID">^1$</field>
+    <field name="win.eventdata.image">(?i)\\powershell\.exe$</field>
+    <field name="win.eventdata.commandLine">(?i)\s-(enc|encodedcommand)\b</field>
+    <description>Aegis-SOC lab: PowerShell process with encoded-command argument.</description>
+    <mitre><id>T1059.001</id></mitre>
+    <group>windows,sysmon,process_creation,attack,</group>
+  </rule>
+
+  <rule id="100200" level="7">
+    <program_name>^sshd$</program_name>
+    <match>Failed password</match>
+    <description>Aegis-SOC lab: synthetic SSH authentication failure log.</description>
+    <mitre><id>T1110</id></mitre>
+    <group>authentication_failed,ssh,lab_simulation,attack,</group>
+  </rule>
+</group>
