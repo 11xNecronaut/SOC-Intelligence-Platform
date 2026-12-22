@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Aegis-SOC | Analyst Workspace</title><link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="topbar"><div><div class="eyebrow">SECURITY OPERATIONS PLATFORM</div><h1>Aegis-SOC</h1><p>Wazuh detects. AegisRAG investigates. The analyst decides.</p></div><div class="top-actions"><span class="status-dot"></span><span id="apiStatus">Connecting</span></div></header>
+<main>
+  <section class="connect panel"><div><h2>Workspace connection</h2><p>Use the bearer token configured in your local <code>.env</code>. It stays in this browser tab only.</p></div><div class="token-row"><input id="token" type="password" placeholder="AEGIS_API_TOKEN" autocomplete="off"><button id="connectBtn">Connect</button></div></section>
+  <section class="stats"><article class="stat panel"><span>Events</span><strong id="eventCount">—</strong></article><article class="stat panel"><span>Investigations</span><strong id="caseCount">—</strong></article><article class="stat panel"><span>Awaiting review</span><strong id="reviewCount">—</strong></article><article class="stat panel"><span>AI analyzed</span><strong id="aiCount">—</strong></article></section>
+  <section class="toolbar"><div><div class="eyebrow">ANALYST CONSOLE</div><h2>Investigation queue</h2></div><div class="actions"><button class="secondary" id="demoBtn">Load demo event</button><button class="secondary" id="refreshBtn">Refresh</button></div></section>
+  <section class="layout"><div class="panel queue-panel"><div class="panel-head"><h3>Open cases</h3><span id="queueMeta">No connection</span></div><div id="caseList" class="case-list empty">Connect to the local API to load investigations.</div></div>
+  <div class="panel detail-panel"><div class="panel-head"><h3>Case details</h3><span id="caseStatus">Select a case</span></div><div id="caseDetail" class="empty detail-empty">Select an investigation from the queue.</div></div></section>
+  <section class="panel detections-panel"><div class="panel-head"><div><h3>Detection intelligence</h3><span>Local YAML/NDJSON catalogue. This service does not execute Sigma rules.</span></div><div class="actions"><a class="secondary-link" href="http://127.0.0.1:8082" target="_blank" rel="noreferrer">Open Sigma Rule Analyzer ↗</a><button class="secondary" id="rulesBtn">Load rules</button></div></div><div id="ruleList" class="rule-list muted">Load the local detection catalogue after connecting.</div></section>
+  <footer>Local development workspace · Analysis is advisory · No autonomous response actions</footer>
+</main><script src="/static/app.js"></script>
+</body></html>
