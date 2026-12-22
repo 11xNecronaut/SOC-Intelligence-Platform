@@ -1,229 +1,651 @@
-# Aegis-SOC
+# Aegis-SOC | SOC Intelligence Platform
 
-**Aegis Security Operations Platform** is a local-first SOC engineering ecosystem that connects endpoint telemetry, detection engineering, and AI-assisted investigation.
+<p align="center">
+  <b>An integrated, local-first Security Operations Center platform for security event ingestion, investigation management, contextual intelligence and detection engineering.</b>
+</p>
 
-> **Wazuh detects. Sigma explains detection logic. AegisRAG investigates. The analyst decides.**
+<p align="center">
+  <img src="screenshots/overview.png" alt="Aegis-SOC platform overview" width="900">
+</p>
 
-Aegis-SOC combines its integration core and SOC lab with included source copies of three component projects:
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-FastAPI-blue" alt="Python and FastAPI">
+  <img src="https://img.shields.io/badge/Docker-Containerized-blue" alt="Docker">
+  <img src="https://img.shields.io/badge/PostgreSQL-Database-blue" alt="PostgreSQL">
+  <img src="https://img.shields.io/badge/Redis-Streams-red" alt="Redis Streams">
+  <img src="https://img.shields.io/badge/Wazuh-SIEM%20Integration-orange" alt="Wazuh">
+  <img src="https://img.shields.io/badge/MITRE-ATT%26CK-red" alt="MITRE ATT&CK">
+  <img src="https://img.shields.io/badge/AI-Contextual%20Retrieval-purple" alt="Contextual retrieval">
+</p>
 
-| Component | Role | Source |
+---
+
+## Contents
+
+- [Overview](#overview)
+- [Objectives](#objectives)
+- [Features](#features)
+- [Platform Components](#platform-components)
+- [Architecture](#architecture)
+- [Event Investigation Workflow](#event-investigation-workflow)
+- [Technology Stack](#technology-stack)
+- [Repository Structure](#repository-structure)
+- [Quick Start](#quick-start)
+- [Configuration](#configuration)
+- [Running the Components](#running-the-components)
+- [Security Design](#security-design)
+- [Testing and Validation](#testing-and-validation)
+- [Scope and Limitations](#scope-and-limitations)
+- [Roadmap](#roadmap)
+- [Screenshots](#screenshots)
+- [References](#references)
+- [Disclaimer](#disclaimer)
+- [Author](#author)
+
+---
+
+## Overview
+
+Aegis-SOC is a SOC intelligence and investigation platform designed to bring security event ingestion, investigation workflows, contextual knowledge retrieval and detection engineering into one environment.
+
+Traditional security operations involve multiple tools for collecting endpoint telemetry, investigating alerts, reviewing detection logic and consulting security documentation. Aegis-SOC aims to connect these activities through a common investigation workflow.
+
+The platform combines four major components:
+
+- **Aegis-SOC Core:** The central application responsible for event ingestion, event normalization, investigation management, persistence and audit records.
+- **Wazuh:** Provides endpoint security monitoring and security event telemetry through its monitoring and indexing infrastructure.
+- **AegisRAG:** Provides contextual retrieval from security documentation and controlled tool access to support investigations.
+- **Sigma Rule Analyzer:** Provides a separate environment for exploring detection rules, understanding detection logic and examining MITRE ATT&CK mappings.
+
+The objective is not simply to collect alerts. It is to create a structured process in which incoming events can be recorded, investigated, enriched with relevant context and reviewed by a human analyst.
+
+Aegis-SOC is designed as a modular platform. Each component retains its own responsibilities while communicating through defined integration points.
+
+## Objectives
+
+- Build a central platform for receiving and managing security events.
+- Normalize incoming security events into a consistent structure.
+- Maintain investigation records and case histories.
+- Integrate endpoint telemetry through Wazuh.
+- Use contextual retrieval to make relevant security documentation available during investigations.
+- Explore detection rules and their associated MITRE ATT&CK techniques.
+- Maintain an audit trail of important investigation activities.
+- Separate automated processing from human analyst decisions.
+- Build a modular foundation that can be extended with additional security tools.
+
+## Features
+
+### Centralized event ingestion
+
+Aegis-SOC Core provides an API-based ingestion layer for receiving security events.
+
+The platform is designed to:
+
+- Accept incoming security events.
+- Normalize event information.
+- Associate events with investigation records.
+- Persist event and case information.
+- Handle repeated events through deduplication controls.
+- Maintain a record of investigation activity.
+
+### Investigation and case management
+
+Security events need more than a notification. They need an investigation record that can be reviewed and followed.
+
+The platform includes a case-oriented workflow for:
+
+- Creating investigation cases.
+- Tracking investigation status.
+- Associating incoming events with cases.
+- Storing contextual analysis.
+- Recording analyst verdicts.
+- Maintaining investigation history and audit records.
+
+### Wazuh integration
+
+Wazuh supplies endpoint security telemetry to the platform.
+
+The included Wazuh deployment and SOC lab provide a foundation for:
+
+- Monitoring Windows and Linux endpoints.
+- Collecting endpoint security events.
+- Forwarding relevant event information.
+- Testing event ingestion and investigation workflows.
+- Exploring detection scenarios in an isolated lab.
+
+The Wazuh integration is designed to use restricted, read-only access when retrieving indexed security events.
+
+### AegisRAG contextual intelligence
+
+AegisRAG connects the investigation workflow with relevant security documentation through retrieval-augmented generation.
+
+Its role includes:
+
+- Searching available security documentation.
+- Retrieving relevant policy and procedural information.
+- Supplying contextual information to investigations.
+- Restricting available tools through an explicit allowlist.
+- Supporting multi-tenant retrieval boundaries.
+
+AegisRAG is a contextual retrieval component. Its output should not be treated as independently verified incident analysis or as proof that a security event is malicious.
+
+### Sigma Rule Analyzer
+
+The included Sigma Rule Analyzer provides a separate environment for detection engineering.
+
+It supports:
+
+- Exploring imported Elastic-compatible detection rules.
+- Searching and filtering detection content.
+- Inspecting rule metadata and query logic.
+- Reviewing MITRE ATT&CK associations.
+- Exploring detection coverage.
+- Developing and documenting custom detection rules.
+
+### Audit and accountability
+
+Investigation activity should remain traceable.
+
+The platform maintains records of relevant operations, including:
+
+- Case creation.
+- Event reconciliation.
+- Analysis completion.
+- Analyst decisions.
+- Investigation history.
+
+Automated contextual analysis and human analyst decisions are treated as separate activities.
+
+## Platform Components
+
+| Component | Responsibility | Location |
 |---|---|---|
-| **SOC-LAB** | Windows/Linux endpoint telemetry, Wazuh manager/indexer/dashboard, lab detections and repeatable simulations | Lab configuration and included Wazuh Docker source |
-| **AegisRAG** | Security evaluation of multi-tenant RAG systems and tool-using agents; optional investigation intelligence provider | Included source in `components/aegisrag` |
-| **Sigma Rule Analyzer** | Search and inspect Elastic-compatible NDJSON detections and MITRE ATT&CK mappings | Included source in `components/sigma-rule-analyzer` |
-| **Aegis-SOC Core** | Wazuh event ingestion, normalization, durable queue, investigation records, local model integration and analyst workspace | This repository |
+| Aegis-SOC Core | Event ingestion, normalization, cases and audit | `apps/platform/` |
+| AegisRAG | Contextual retrieval and controlled tools | `components/aegisrag/` |
+| Sigma Rule Analyzer | Detection rule exploration and analysis | `components/sigma-rule-analyzer/` |
+| Wazuh | Endpoint monitoring and security telemetry | `lab/soc-lab/wazuh-docker/` |
+| SOC Lab | Windows/Linux lab and detection scenarios | `lab/soc-lab/` |
 
-The component source trees are included as ordinary directories in this repository. Their original project origins and separate licenses are documented in `README_COMPONENTS.md` and `THIRD_PARTY_NOTICES.md`. This repository does not require Git submodule initialization or write access to the upstream projects.
-
-## What is implemented here
-
-- FastAPI service with authenticated Wazuh event ingestion and analyst APIs.
-- Canonical event normalization and deterministic SHA-256 event fingerprints.
-- PostgreSQL-backed event, investigation and transactional outbox records.
-- Redis Streams dispatcher/consumer with idempotent case creation.
-- Wazuh Indexer poller with overlapping time windows and API-side deduplication.
-- Optional local Ollama analysis and a configurable AegisRAG HTTP bridge.
-- Basic analyst workspace for event queue, cases, AI analysis and analyst verdicts.
-- A Wazuh-oriented Windows/Linux lab layout, custom manager rules and simulation scripts.
-- Unit tests and GitHub Actions CI for the integration core.
-
-## Important project status
-
-This repository is a **runnable integration MVP and lab foundation**, not a certified production SIEM or a claim that the whole stack has already been deployed on your computer. The included component directories contain source copies of their respective projects, with their licenses preserved. AegisRAG's current documented role is an experimental AI security evaluation lab, and Sigma Rule Analyzer's current documented role is a local NDJSON rule browser. Aegis-SOC uses host port 8090 so it can run beside AegisRAG on port 8000. Aegis-SOC does not invent undocumented routes inside either project. The AegisRAG bridge therefore accepts an explicit full endpoint URL after you verify the endpoint in the running AegisRAG API docs.
-
-The end-to-end integration is testable with the included synthetic Wazuh event. Live Wazuh polling additionally requires the Wazuh stack, credentials, and a locally reachable Indexer API. Live AegisRAG invocation requires a configured, verified endpoint. Do not describe those live integrations as tested until you have run them in your environment.
+The components are included as ordinary directories in this repository. Each retains its own source code and applicable licensing.
 
 ## Architecture
 
+Aegis-SOC uses a modular architecture in which the core application coordinates event processing and investigation management.
+
 ```mermaid
 flowchart TD
-  W[Windows endpoint<br/>Sysmon + Event Logs] --> M[Wazuh agent / manager]
-  L[Linux endpoint<br/>auth + audit + syslog] --> M
-  M --> I[Wazuh Indexer]
-  I --> P[Wazuh poller]
-  P --> API[ Aegis-SOC API ]
-  API --> DB[(PostgreSQL<br/>events + cases + outbox)]
-  DB --> D[Outbox dispatcher]
-  D --> R[(Redis Streams)]
-  R --> WK[Investigation worker]
-  WK --> AR[AegisRAG bridge<br/>optional, configured endpoint]
-  WK --> O[Ollama<br/>local inference fallback]
-  S[Sigma Rule Analyzer<br/>NDJSON rule corpus] --> H[Analyst workspace]
-  WK --> H
-  API --> H
-  A[Human analyst] --> H
-  H --> A
+    A[Windows and Linux Endpoints] --> B[Wazuh]
+    B --> C[Wazuh Indexer]
+    C --> D[Wazuh Integration / Event Poller]
+
+    D --> E[Aegis-SOC Core API]
+    E --> F[Event Normalization]
+    F --> G[Event Persistence]
+    G --> H[Investigation / Case Management]
+
+    H --> I[Redis Streams]
+    I --> J[Background Worker]
+
+    J --> K[AegisRAG]
+    K --> L[Security Documentation Retrieval]
+    L --> J
+
+    J --> M[Analysis Result]
+    M --> N[Case and Audit Records]
+
+    O[Sigma Rule Analyzer] -. Detection Engineering .-> P[Detection Rules and ATT&CK Mapping]
 ```
 
-### Core responsibilities
+### Core processing responsibilities
 
-- **Wazuh:** collect and detect endpoint activity. Aegis-SOC does not replace its rules engine.
-- **Sigma Rule Analyzer:** inspect detection content, metadata, queries and ATT&CK mappings. A rule catalogue entry is not proof that Wazuh executed that rule.
-- **AegisRAG:** evaluate and harden RAG/tool-agent security; optionally provide a configured investigation endpoint. Aegis-SOC never assumes an API route that the upstream project has not documented.
-- **Aegis-SOC:** normalize and persist events, create cases, call configured analysis providers, retain provenance and record analyst decisions.
+| Layer | Responsibility |
+|---|---|
+| Event source | Generates endpoint security telemetry |
+| Wazuh | Collects and processes endpoint events |
+| Integration layer | Retrieves and forwards relevant events |
+| Core API | Receives and normalizes events |
+| PostgreSQL | Stores application records |
+| Redis Streams | Supports asynchronous processing |
+| Background worker | Processes investigation tasks |
+| AegisRAG | Retrieves relevant security context |
+| Audit layer | Records investigation activities |
 
-## Requirements
+### Component communication
 
-- Linux host recommended for the lab (Ubuntu 22.04+); Windows/macOS can run the platform core with Docker Desktop, but endpoint setup differs.
-- Docker Engine and Docker Compose plugin.
-- Git.
-- Python 3.11+ for local development/tests.
-- For the full Wazuh single-node stack, follow the official Wazuh hardware/storage guidance. Current Wazuh Docker documentation lists at least 4 CPU cores, 8 GB RAM and 50 GB disk for a single-node stack; multi-node is heavier. On a 16 GB laptop, run the SOC stack selectively and avoid starting every optional service simultaneously.
-- For AI analysis, Ollama installed on the host with a local model pulled, for example `ollama pull qwen3:8b`.
+The core platform exposes its API on port `8090`.
 
-Official Wazuh deployment guide: [Wazuh Docker deployment](https://documentation.wazuh.com/current/deployment-options/docker/wazuh-container.html).
+The separately run components use the following local ports in their documented configurations:
 
-## Quick start: integration core (demo mode)
+| Component | Local port |
+|---|---:|
+| Aegis-SOC Core API | 8090 |
+| AegisRAG | 8000 |
+| Sigma Rule Analyzer | 8082 |
 
-This starts the Aegis-SOC API, PostgreSQL, Redis and worker. It does **not** start Wazuh or assume an existing SOC-LAB. The Compose file derives the database and Redis URLs from the credentials in `.env`, so use URL-safe alphanumeric passwords for those services.
+These ports describe local service configurations, not public internet exposure.
 
-```bash
-cp .env.example .env
-# Edit .env and set strong POSTGRES_PASSWORD, REDIS_PASSWORD and AEGIS_API_TOKEN values.
-docker compose up --build -d
+## Event Investigation Workflow
+
+The intended investigation process follows a structured sequence:
+
+1. An endpoint generates a security event.
+2. Wazuh collects and processes the event.
+3. The integration layer retrieves the relevant event.
+4. Aegis-SOC receives and normalizes the event.
+5. The event is persisted and associated with an investigation case.
+6. A background worker processes the investigation task.
+7. AegisRAG retrieves relevant security documentation when configured.
+8. The resulting contextual information is associated with the investigation.
+9. The case becomes available for analyst review.
+10. The analyst reviews the evidence and records a verdict.
+
+```mermaid
+flowchart TD
+    A[Security Event] --> B[Event Ingestion]
+    B --> C[Normalization]
+    C --> D[Persistence]
+    D --> E[Case Creation / Reconciliation]
+    E --> F[Background Processing]
+    F --> G[Contextual Retrieval]
+    G --> H[Analysis Result]
+    H --> I[Analyst Review]
+    I --> J[Analyst Verdict]
+    J --> K[Audit History]
 ```
 
-Open `http://localhost:8090`. Enter the `AEGIS_API_TOKEN` from `.env` in the workspace, then choose **Load demo event**. The API persists the synthetic event, the outbox dispatcher publishes it to Redis Streams, and the worker creates an investigation case. The demo event is synthetic and does not represent a real endpoint compromise.
+The workflow is designed to preserve the distinction between retrieved context, automated processing and verified analyst conclusions.
 
-Useful endpoints:
+## Technology Stack
 
-- `GET /healthz` (no authentication)
-- `POST /api/v1/events/wazuh`
-- `GET /api/v1/events`
-- `GET /api/v1/investigations`
-- `GET /api/v1/investigations/{id}`
-- `GET /api/v1/investigations/{id}/audit`
-- `POST /api/v1/investigations/{id}/analyze`
-- `POST /api/v1/investigations/{id}/feedback`
-- `GET /api/v1/detections`
-- OpenAPI docs: `http://localhost:8090/docs`
+| Technology | Purpose |
+|---|---|
+| Python | Application logic and event processing |
+| FastAPI | Core API and service interfaces |
+| PostgreSQL | Persistent application storage |
+| Redis Streams | Asynchronous task processing |
+| Docker Compose | Service deployment and orchestration |
+| Wazuh | Endpoint monitoring and security telemetry |
+| AegisRAG | Contextual document retrieval |
+| Ollama | Local language model runtime |
+| Sigma | Detection rule format |
+| Elastic Security | Detection rule compatibility |
+| MITRE ATT&CK | Adversary behaviour classification |
+| HTML, CSS and JavaScript | Browser-based interfaces |
 
-All `/api/v1/*` endpoints require `Authorization: Bearer <AEGIS_API_TOKEN>`.
-
-## Included component source
-
-The following component source trees are already included as ordinary directories:
-
-- `components/aegisrag` — AegisRAG source, originating from [11xNecronaut/Aegis-Rag](https://github.com/11xNecronaut/Aegis-Rag).
-- `components/sigma-rule-analyzer` — Sigma Rule Analyzer source, originating from [11xNecronaut/sigma-rule-analyzer](https://github.com/11xNecronaut/sigma-rule-analyzer).
-- `lab/soc-lab/wazuh-docker` — Wazuh Docker source, originating from [wazuh/wazuh-docker](https://github.com/wazuh/wazuh-docker).
-
-These are included source copies, not Git submodules. You can publish this repository independently. Preserve the component license and copyright notices when modifying or redistributing their source.
-## Start the SOC-LAB
-
-The SOC-LAB is created in `lab/soc-lab/`. It contains endpoint configuration fragments, Wazuh local rules, lab scenarios, safe simulation scripts and the included Wazuh Docker source. Read `lab/soc-lab/README.md` and the documentation included with the Wazuh source before deployment.
-
-1. Set the Linux kernel map limit required by the Indexer:
-
-   ```bash
-   sudo sysctl -w vm.max_map_count=262144
-   ```
-
-2. Follow the included Wazuh `single-node` certificate/password generation instructions. Do not reuse example credentials.
-3. Use `scripts/wazuh-up.sh` after completing certificate setup. The supplied Compose override removes the Indexer host port entirely, binds the dashboard and manager API to loopback, and creates the `wazuh_default` network used by the poller. Agent ports remain published for the trusted lab subnet; restrict them with your host firewall.
-4. Install and enrol the Windows/Linux Wazuh agents. Merge the corresponding configuration fragment from `lab/soc-lab/agents/` into each agent's `ossec.conf`, then restart the agent.
-5. Copy/merge `lab/soc-lab/manager/local_rules.xml` into the manager rules directory and restart the manager after validating the XML.
-
-The lab rules are starter detections. Validate them against your installed Wazuh release and the actual event field names before treating them as coverage.
-
-## Connect Wazuh to Aegis-SOC
-
-Set these values in `.env`:
-
-```dotenv
-WAZUH_INDEXER_URL=https://wazuh.indexer:9200
-WAZUH_INDEXER_USERNAME=admin
-WAZUH_INDEXER_PASSWORD=replace-with-your-indexer-password
-WAZUH_INDEX_PATTERN=wazuh-alerts-4.x-*
-WAZUH_VERIFY_TLS=false
-WAZUH_POLL_INTERVAL_SECONDS=20
-```
-
-`WAZUH_VERIFY_TLS=false` is only for a disposable local lab using the upstream self-signed certificate. For certificate verification, copy the appropriate CA certificate to `lab/soc-lab/certs/root-ca.pem` and set `WAZUH_CA_CERT=/run/wazuh-certs/root-ca.pem`; the poller container mounts that directory read-only. Do not expose port 9200 to the public internet. The poller reads alerts only; it does not call Wazuh response endpoints. The `read_only_alert_user` in `.env.example` is a placeholder account name: create an Indexer user/role with read-only access to the alert indices before using it.
-
-Start the poller profile after the Indexer is healthy:
-
-```bash
-docker compose --profile wazuh up --build -d wazuh-poller
-```
-
-The poller joins the `wazuh_default` Docker network and connects to the Indexer by its internal service DNS name. Do not publish Indexer port 9200 to the host or LAN for this setup.
-
-## Connect AegisRAG
-
-The included AegisRAG source has its own README. Its documented quick start is:
-
-```bash
-cd components/aegisrag
-make install
-make seed
-make run
-```
-
-The upstream README documents its local API at `http://127.0.0.1:8000` and the API docs should be inspected before selecting an investigation route. Aegis-SOC intentionally does not guess that route.
-
-After confirming the correct AegisRAG endpoint and payload contract, configure:
-
-```dotenv
-AEGISRAG_INTEGRATION_URL=http://host.docker.internal:8000/<verified-investigation-endpoint>
-AEGISRAG_API_TOKEN=
-```
-
-The bridge sends a bounded JSON envelope containing the investigation metadata and normalized event. Its response is stored as **AI-generated analysis**, not as verified evidence. If the bridge URL is empty, the worker can use Ollama directly when `OLLAMA_URL` is configured.
-
-## Run Sigma Rule Analyzer
-
-```bash
-cd components/sigma-rule-analyzer
-unzip -o rules/ndjson.zip -d rules/
-export SIGMA_RULES_DIR="$PWD/rules/ndjson"
-cd app
-python3 app.py
-```
-
-Open `http://127.0.0.1:8082`. Aegis-SOC includes its own small detection catalogue endpoint for the local YAML/NDJSON paths configured with `SIGMA_RULES_DIR`; the upstream browser remains independently runnable.
-
-## Run tests locally
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r apps/platform/requirements.txt -r apps/platform/requirements-dev.txt
-PYTHONPATH=apps/platform pytest -q apps/platform/tests
-```
-
-## Security model
-
-- API token required for event and case APIs; rotate the example token before use.
-- Raw Wazuh events are stored separately from normalized fields and treated as untrusted input.
-- Deterministic normalization and fingerprinting happen before AI analysis.
-- Redis delivery is backed by a PostgreSQL transactional outbox; case creation is idempotent.
-- Model output is advisory. It cannot run shell commands, modify Wazuh, isolate endpoints or close an incident automatically.
-- Analyst verdicts are recorded separately from model output.
-- Wazuh Indexer credentials are read-only in principle; configure an Indexer account with only the required alert-search permission instead of reusing `admin` for ongoing use.
-- Bind development ports to localhost or protect them with a firewall. Do not expose the API, Redis, PostgreSQL or Indexer to the internet.
-- Do not commit `.env`, private certificates, API tokens, agent keys, raw production logs or customer data.
-
-See [SECURITY.md](SECURITY.md), [architecture](docs/ARCHITECTURE.md), [data model](docs/DATA_MODEL.md), [deployment guide](docs/DEPLOYMENT.md), [integration status](docs/INTEGRATION_STATUS.md) and [GitHub publishing guide](docs/PUBLISH_TO_GITHUB.md).
-
-## Repository layout
+## Repository Structure
 
 ```text
 Aegis-SOC/
-├── apps/platform/
-│   ├── aegis_soc/               # FastAPI, worker, poller and analyst workspace
-│   └── tests/                   # Unit and API tests
-├── lab/soc-lab/                 # New SOC lab configs, rules and scenarios
-│   └── wazuh-docker/            # Included Wazuh Docker source
-├── components/                  # Included AegisRAG and Sigma Rule Analyzer source
-├── docs/                        # Architecture, deployment, workflow and security
-├── examples/                    # Synthetic Wazuh alert fixture
-├── schemas/                     # Canonical event JSON Schema
-├── scripts/                     # Bootstrap, validation and lab helpers
-├── compose.yaml                 # Aegis-SOC integration services
-└── README.md
+│
+├── README.md
+├── README_COMPONENTS.md
+├── LICENSE
+├── THIRD_PARTY_NOTICES.md
+├── SECURITY.md
+├── CONTRIBUTING.md
+├── CHANGELOG.md
+├── .env.example
+├── .gitignore
+├── compose.yaml
+├── Makefile
+│
+├── apps/
+│   └── platform/
+│       ├── aegis_soc/
+│       └── tests/
+│
+├── components/
+│   ├── aegisrag/
+│   │   ├── app/
+│   │   ├── tests/
+│   │   └── ...
+│   │
+│   └── sigma-rule-analyzer/
+│       ├── app/
+│       ├── rules/
+│       ├── tests/
+│       └── ...
+│
+├── lab/
+│   └── soc-lab/
+│       ├── wazuh-docker/
+│       ├── agents/
+│       ├── manager/
+│       └── ...
+│
+├── docs/
+│   ├── DEPLOYMENT.md
+│   ├── INTEGRATION_STATUS.md
+│   ├── PUBLISH_TO_GITHUB.md
+│   └── RELEASE_CHECKLIST.md
+│
+├── examples/
+├── schemas/
+└── scripts/
+    ├── validate-local.sh
+    ├── run-aegisrag.sh
+    └── wazuh-up.sh
 ```
 
-## License
+This is a high-level representation of the repository. Some component directories contain additional files and subdirectories.
 
-Original Aegis-SOC integration code and documentation are licensed under MIT (see `LICENSE`). Included components retain their own license terms and copyright notices. See `THIRD_PARTY_NOTICES.md` and the individual component license files. The root MIT license does not replace or relicense separately licensed component source.
+## Quick Start
+
+### Prerequisites
+
+- Linux, Windows or macOS.
+- Python 3.
+- Docker Engine.
+- Docker Compose v2.
+- Git.
+- A modern web browser.
+
+For local contextual retrieval:
+
+- Ollama.
+- A compatible locally available language model.
+- Sufficient system resources for the selected model.
+
+For the Wazuh lab:
+
+- Docker-compatible system.
+- Required Wazuh certificates.
+- Sufficient memory and storage for the monitoring stack.
+
+### 1. Get the repository
+
+```bash
+git clone https://github.com/YOUR_USERNAME/Aegis-SOC.git
+cd Aegis-SOC
+```
+
+Replace the repository URL with your own GitHub repository.
+
+### 2. Configure the environment
+
+Create a local environment file:
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env` and configure the required application settings.
+
+Do not publish your local `.env` file or share actual credentials.
+
+### 3. Start the core platform
+
+```bash
+docker compose up --build -d
+```
+
+Alternatively:
+
+```bash
+make up
+```
+
+The core API is configured to use:
+
+```text
+http://127.0.0.1:8090
+```
+
+### 4. Check service status
+
+```bash
+docker compose ps
+```
+
+View application logs:
+
+```bash
+docker compose logs -f api worker
+```
+
+### 5. Stop the core platform
+
+```bash
+docker compose down
+```
+
+For detailed deployment instructions, see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## Configuration
+
+Aegis-SOC uses environment-based configuration to keep deployment settings separate from application code.
+
+Important configuration areas include:
+
+| Configuration | Purpose |
+|---|---|
+| API settings | Core application configuration |
+| Database settings | PostgreSQL connection |
+| Redis settings | Background processing |
+| Wazuh settings | Indexer integration |
+| AegisRAG settings | Contextual retrieval endpoint and access |
+| Ollama settings | Local model connection |
+| Tool allowlist | Restricts available AegisRAG tools |
+
+### AegisRAG integration
+
+The integration can be configured to use a specific AegisRAG endpoint and access token.
+
+The current local configuration restricts the available tool to:
+
+```text
+search_documents
+```
+
+The local model configuration uses Ollama.
+
+Do not place real access tokens in documentation, screenshots, public commits or example configuration files.
+
+### Wazuh integration
+
+The Wazuh poller requires valid read-only Wazuh Indexer credentials.
+
+The poller should not be started until those credentials and the required certificates are configured.
+
+## Running the Components
+
+### AegisRAG
+
+The included source can be started independently:
+
+```bash
+bash scripts/run-aegisrag.sh
+```
+
+Its local service configuration uses port `8000`.
+
+### Sigma Rule Analyzer
+
+The Sigma Rule Analyzer is included under:
+
+```text
+components/sigma-rule-analyzer/
+```
+
+Refer to its own README for installation, rule configuration and startup instructions.
+
+Its local interface uses port `8082`.
+
+### Wazuh SOC Lab
+
+The included Wazuh Docker deployment is located under:
+
+```text
+lab/soc-lab/wazuh-docker/
+```
+
+Follow the included Wazuh certificate-generation instructions before starting the deployment.
+
+After the required certificates and host configuration are ready:
+
+```bash
+make wazuh-up
+```
+
+The SOC lab contains the foundation for Windows and Linux endpoint monitoring and security-event testing.
+
+## Security Design
+
+A security operations platform should not introduce new security problems while attempting to investigate existing ones.
+
+Aegis-SOC follows several design principles:
+
+**Human oversight**
+
+Automated processing and contextual retrieval support the analyst. They do not replace the analyst's responsibility to evaluate evidence and make investigation decisions.
+
+**Restricted tool access**
+
+AegisRAG tools can be restricted through an explicit allowlist. Only the tools required for the configured workflow should be enabled.
+
+**Read-only telemetry access**
+
+Wazuh Indexer access is intended to use restricted, read-only credentials.
+
+**Auditability**
+
+Important investigation activities are recorded to support traceability and review.
+
+**Local-first deployment**
+
+The platform supports a locally deployed environment, including local language-model execution through Ollama.
+
+**Separation of responsibilities**
+
+Event collection, application processing, contextual retrieval and detection engineering remain separate components.
+
+**No autonomous response**
+
+The platform does not provide the language model with an unrestricted ability to execute incident-response actions.
+
+## Testing and Validation
+
+Aegis-SOC includes tests for its application components and integrations.
+
+Validation areas include:
+
+| Area | What is checked |
+|---|---|
+| Event ingestion | Incoming events are accepted and processed |
+| Event normalization | Event information follows the expected structure |
+| Persistence | Events and cases are stored |
+| Deduplication | Repeated events are handled correctly |
+| Background processing | Worker processing and recovery |
+| Case management | Investigation records and status |
+| AegisRAG integration | Endpoint and payload handling |
+| Tool restrictions | Only permitted tools are available |
+| Audit history | Important operations are recorded |
+| Configuration | XML, JSON and application configuration validation |
+
+Run the local validation script:
+
+```bash
+bash scripts/validate-local.sh
+```
+
+Run the core application tests:
+
+```bash
+make test
+```
+
+Test results should be recorded separately for unit tests, integration tests and live deployment tests. A passing unit test suite does not establish that every external service has been successfully deployed.
+
+## Scope and Limitations
+
+Aegis-SOC is an evolving security engineering project.
+
+Its current design provides a foundation for:
+
+- Centralized security event ingestion.
+- Event normalization and persistence.
+- Investigation and case management.
+- Background event processing.
+- Contextual retrieval from security documentation.
+- Wazuh telemetry integration.
+- Detection engineering through Sigma Rule Analyzer.
+- Audit and investigation history.
+
+The following limitations should be understood:
+
+- AegisRAG provides contextual retrieval, not independent verification of incident conclusions.
+- Retrieved documents may be incomplete, irrelevant or outdated.
+- Detection-rule availability does not prove detection effectiveness.
+- Wazuh deployment and endpoint telemetry depend on correct local configuration.
+- Live integration behaviour must be validated in the actual deployment environment.
+- The platform does not replace a production SIEM, EDR or incident-response team.
+- No automated containment or remediation should be assumed.
+
+## Roadmap
+
+- [ ] Expand event-source integrations.
+- [ ] Improve event normalization and enrichment.
+- [ ] Expand investigation and case-management functionality.
+- [ ] Improve analyst-facing investigation workflows.
+- [ ] Expand MITRE ATT&CK context and coverage.
+- [ ] Add more detection-engineering workflows.
+- [ ] Improve integration testing across components.
+- [ ] Expand Windows and Linux SOC lab scenarios.
+- [ ] Improve reporting and investigation metrics.
+- [ ] Strengthen deployment documentation and security validation.
+
+## Screenshots
+
+Screenshots will be added as the platform interface and workflows are documented.
+
+### Platform overview
+
+![Aegis-SOC overview](screenshots/overview.png)
+
+### Investigation workflow
+
+![Investigation workflow](screenshots/investigation-workflow.png)
+
+### Event processing
+
+![Event processing](screenshots/event-processing.png)
+
+### Contextual intelligence
+
+![AegisRAG integration](screenshots/aegisrag-integration.png)
+
+Use actual screenshots from the running application before publishing this section. Do not leave placeholder images in the final repository.
+
+## References
+
+- [Wazuh Documentation](https://documentation.wazuh.com/)
+- [Wazuh GitHub Repository](https://github.com/wazuh/wazuh)
+- [AegisRAG Source Project](https://github.com/11xNecronaut/Aegis-Rag)
+- [Sigma Rule Analyzer Source Project](https://github.com/11xNecronaut/sigma-rule-analyzer)
+- [Sigma Specification](https://sigmahq.io/)
+- [MITRE ATT&CK](https://attack.mitre.org/)
+- [FastAPI Documentation](https://fastapi.tiangolo.com/)
+- [PostgreSQL Documentation](https://www.postgresql.org/docs/)
+- [Redis Documentation](https://redis.io/docs/)
+- [Ollama Documentation](https://ollama.com/)
+
+## Disclaimer
+
+Aegis-SOC is developed for educational purposes, defensive security research, SOC engineering and cybersecurity experimentation.
+
+Use the platform only in environments you own or are explicitly authorized to monitor and test.
+
+Third-party components retain their original licenses, copyright notices and applicable terms. Refer to [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and licensing information.
+
+---
+
+## Author
+
+**Dipesh**
+
+Cybersecurity Learner | Blue Team | Security Engineering
+
+- GitHub: [11xNecronaut](https://github.com/11xNecronaut)
+- LinkedIn: [dipesh1cybersec](https://www.linkedin.com/in/dipesh1cybersec)
+
+*Built as an ongoing exploration of SOC engineering, security automation, detection engineering and AI-assisted security operations.*
