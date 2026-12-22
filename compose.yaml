@@ -1,0 +1,108 @@
+name: aegis-soc
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aegis_soc}
+      POSTGRES_USER: ${POSTGRES_USER:-aegis_soc}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aegis_soc} -d ${POSTGRES_DB:-aegis_soc}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [aegis_internal]
+
+  redis:
+    image: redis:7-alpine
+    command: ["sh", "-c", "redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" ping | grep PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [aegis_internal]
+
+  api:
+    build:
+      context: ./apps/platform
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-aegis_soc}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-aegis_soc}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379/0"
+      SIGMA_RULES_DIR: /workspace/components/sigma-rule-analyzer/rules
+    volumes:
+      - ./apps/platform:/app
+      - ./components:/workspace/components:ro
+      - ./lab/soc-lab/rules:/workspace/lab-rules:ro
+    ports:
+      - "127.0.0.1:8090:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["uvicorn", "aegis_soc.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    networks: [aegis_internal]
+
+  worker:
+    build:
+      context: ./apps/platform
+      dockerfile: Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-aegis_soc}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-aegis_soc}"
+      REDIS_URL: "redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD in .env}@redis:6379/0"
+    volumes:
+      - ./apps/platform:/app
+      - platform_data:/app/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["python", "-m", "aegis_soc.worker"]
+    restart: unless-stopped
+    networks: [aegis_internal]
+
+  wazuh-poller:
+    profiles: ["wazuh"]
+    build:
+      context: ./apps/platform
+      dockerfile: Dockerfile
+    env_file: .env
+    volumes:
+      - platform_data:/app/data
+      - ./lab/soc-lab/certs:/run/wazuh-certs:ro
+    depends_on:
+      api:
+        condition: service_started
+    command: ["python", "-m", "aegis_soc.poller"]
+    restart: unless-stopped
+    networks: [aegis_internal, wazuh_net]
+
+networks:
+  aegis_internal:
+    driver: bridge
+  wazuh_net:
+    external: true
+    name: wazuh_default
+
+volumes:
+  postgres_data:
+  redis_data:
+  platform_data:
