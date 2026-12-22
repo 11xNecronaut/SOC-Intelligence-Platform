@@ -1,0 +1,1 @@
+{"schema":2,"timestamp":"2026-12-20T18:46:00.350520+00:00","event_id":"cba56321-b0d7-4fd1-8973-a2b4fe59e662","request_id":"9a22c888-7ce5-441d-8ef1-5d9ace045619","event_type":"response_generated","severity":"info","user_id":"alice","tenant_id":"tenant-alice","mode":"layered","details":{"cached":false,"tool_calls":0,"quarantined":0}}
